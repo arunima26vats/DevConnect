@@ -1,3 +1,4 @@
+
 package com.devconnect.DevConnect.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
@@ -14,29 +15,22 @@ public class Developer {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "developer_id",
-            insertable = false)
+    @Column(name = "developer_id", insertable = false)
     private Long developerId;
 
-//    @EmbeddedId
-//    private DeveloperPrimaryKey developerPrimaryKey;
+    //@EmbeddedId
+    //private DeveloperPrimaryKey developerPrimaryKey;
 
-    @Column(name = "developer_name",
-            nullable = false)
+    @Column(name = "developer_name", nullable = false)
     private String name;
 
-    @Column(name = "developer_email",
-            nullable = false,
-            unique = true)
+    @Column(name = "developer_email", nullable = false, unique = true)
     private String email;
 
-    @Column(name = "developer_phone_number",
-            nullable = false,
-            unique = true)
+    @Column(name = "developer_phone_number", nullable = false, unique = true)
     private String phoneNumber;
 
-    @Column(name = "bio",
-            nullable = false)
+    @Column(name = "bio", nullable = false)
     private String bio;
 
     @ManyToMany(fetch = FetchType.LAZY)
@@ -53,20 +47,17 @@ public class Developer {
     @Column(name = "github_url")
     private String gitHubURL;
 
-    @Column(name = "created_at",
-            nullable = false,
-            updatable = false)
+    @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
-    @Column(name = "update_at",
-            nullable = false)
+    @Column(name = "update_at", nullable = false)
     private LocalDateTime updatedAt;
 
-    @OneToMany(mappedBy = "developer", fetch =  FetchType.LAZY)
+    @OneToMany(mappedBy = "developer", fetch = FetchType.LAZY)
     @JsonIgnore
     private List<ProjectMember> projectsEnrolled;
 
-    @OneToMany(mappedBy = "owner", fetch =  FetchType.LAZY)
+    @OneToMany(mappedBy = "owner", fetch = FetchType.LAZY)
     @JsonIgnore
     private List<Project> projectsOwned;
 
@@ -84,15 +75,15 @@ public class Developer {
         this.updatedAt = LocalDateTime.now();
     }
 
-
-
-    public Developer() {} // No arg constructor --> Required by Spring JPA
+    public Developer() {}
 
     public Developer(String name, String email, String phoneNumber) {
         this.name = name;
         this.email = email;
         this.phoneNumber = phoneNumber;
         this.skills = new ArrayList<>();
+        this.projectsOwned = new ArrayList<>();
+        this.projectsEnrolled = new ArrayList<>();
     }
 
     public Long getDeveloperId() {
@@ -106,6 +97,7 @@ public class Developer {
     public String getName() {
         return name;
     }
+
     public void setName(String name) {
         this.name = name;
     }
@@ -113,6 +105,7 @@ public class Developer {
     public String getEmail() {
         return email;
     }
+
     public void setEmail(String email) {
         this.email = email;
     }
@@ -120,34 +113,40 @@ public class Developer {
     public String getPhoneNumber() {
         return phoneNumber;
     }
+
     public void setPhoneNumber(String phoneNumber) {
         this.phoneNumber = phoneNumber;
     }
+
     public String getBio() {
         return bio;
     }
+
     public void setBio(String bio) {
         this.bio = bio;
     }
+
     public List<Skill> getSkills() {
         return skills;
     }
 
     public void addSkills(List<Skill> skills) {
-        if(this.skills == null) {
+        if (this.skills == null) {
             this.skills = new ArrayList<>();
         }
-
-        this.skills.addAll(skills);
+        if (skills != null) {
+            this.skills.addAll(skills);
+        }
     }
 
     public void addSkill(Skill skill) {
-        if(this.skills == null) {
+        if (this.skills == null) {
             this.skills = new ArrayList<>();
         }
-        this.skills.add(skill);
+        if (skill != null) {
+            this.skills.add(skill);
+        }
     }
-
 
     public String getLinkedInURL() {
         return linkedInURL;
@@ -202,6 +201,6 @@ public class Developer {
     }
 
     public int getActiveProjectCount() {
-        return projectsOwned.size();
+        return projectsOwned == null ? 0 : projectsOwned.size();
     }
 }

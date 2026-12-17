@@ -18,14 +18,14 @@ public class ProjectMember {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @ManyToMany(fetch = FetchType.LAZY)
-    @JoinColumn(name = "developer_id", nullable = false)
-    private Developer developer;
+    @ManyToOne(fetch = FetchType.LAZY)
+@JoinColumn(name = "developer_id", nullable = false)
+private Developer developer;
 
 
-    @ManyToMany(fetch = FetchType.LAZY)
-    @JoinColumn(name = "project_id", nullable = false)
-    private Project project;
+ @ManyToOne(fetch = FetchType.LAZY)
+@JoinColumn(name = "project_id", nullable = false)
+private Project project;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "role", nullable = false)
