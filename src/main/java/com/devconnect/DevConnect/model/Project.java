@@ -27,7 +27,7 @@ public class Project {
             joinColumns = @JoinColumn(name = "project_id"),
             inverseJoinColumns = @JoinColumn(name = "skill_id")
     )
-    private List<Skill> techStack;
+    private List<Skill> techStack = new ArrayList<>();
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "owner_id", nullable = false)
@@ -38,7 +38,7 @@ public class Project {
 
     @OneToMany(mappedBy = "project", cascade = CascadeType.ALL)
     @JsonIgnore
-    private List<ProjectMember> members;
+    private List<ProjectMember> members = new ArrayList<>();
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
@@ -48,8 +48,8 @@ public class Project {
         this.createdAt = LocalDateTime.now();
     }
 
-
-    public Project() {}
+    public Project() {
+    }
 
     public Long getProjectId() {
         return projectId;
@@ -80,11 +80,11 @@ public class Project {
     }
 
     public void setTechStack(List<Skill> techStack) {
-        if(this.techStack == null){
-            this.techStack = new ArrayList<>();
-        }
+        this.techStack.clear();
 
-        this.techStack.addAll(techStack);
+        if (techStack != null) {
+            this.techStack.addAll(techStack);
+        }
     }
 
     public Developer getOwner() {
@@ -108,14 +108,9 @@ public class Project {
     }
 
     public void addMembers(List<ProjectMember> members) {
-        if(members == null || members.isEmpty()){
-            return;
+        if (members != null && !members.isEmpty()) {
+            this.members.addAll(members);
         }
-
-        if(this.members == null){
-            this.members = new ArrayList<>();
-        }
-        this.members.addAll(members);
     }
 
     public LocalDateTime getCreatedAt() {

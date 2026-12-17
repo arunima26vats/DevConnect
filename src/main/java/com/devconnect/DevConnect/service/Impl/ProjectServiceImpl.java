@@ -1,6 +1,10 @@
-
 package com.devconnect.DevConnect.service.Impl;
 
+import com.devconnect.DevConnect.dto.project.CreateProjectRequestDTO;
+import com.devconnect.DevConnect.dto.project.PatchProjectRequestDTO;
+import com.devconnect.DevConnect.dto.project.ProjectResponseDTO;
+import com.devconnect.DevConnect.dto.project.UpdateProjectRequestDTO;
+import com.devconnect.DevConnect.exception.ResourceNotFoundException;
 import com.devconnect.DevConnect.model.Developer;
 import com.devconnect.DevConnect.model.Project;
 import com.devconnect.DevConnect.model.Skill;
@@ -8,13 +12,11 @@ import com.devconnect.DevConnect.repository.DeveloperRepository;
 import com.devconnect.DevConnect.repository.ProjectRepository;
 import com.devconnect.DevConnect.repository.SkillRepository;
 import com.devconnect.DevConnect.service.ProjectService;
-import com.devconnect.DevConnect.exception.ResourceNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 
 @Service
 @Transactional
@@ -34,157 +36,159 @@ public class ProjectServiceImpl implements ProjectService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<Project> getAllProjects() {
-        return projectRepository.findAll();
+    public List<ProjectResponseDTO> getAllProjects() {
+        return projectRepository.findAll()
+                .stream()
+                .map(this::toDTO)
+                .toList();
     }
 
     @Override
     @Transactional(readOnly = true)
-    public Project getProjectById(Long id) {
-        return projectRepository.findById(id).orElse(null);
+    public ProjectResponseDTO getProjectById(Long id) {
+        return projectRepository.findById(id)
+                .map(this::toDTO)
+                .orElse(null);
     }
 
     @Override
     @Transactional(readOnly = true)
-    public List<Project> getProjectsBySkill(String skill) {
-        return projectRepository.findBySkill(skill);
+    public List<ProjectResponseDTO> getProjectsBySkill(String skill) {
+        return projectRepository.findBySkill(skill)
+                .stream()
+                .map(this::toDTO)
+                .toList();
     }
 
     @Override
     @Transactional(readOnly = true)
-    public List<Project> getProjectsByDeveloperId(Long id) {
+    public List<ProjectResponseDTO> getProjectsByDeveloperId(Long id) {
         if (!developerRepository.existsById(id)) {
             throw new ResourceNotFoundException("Developer", "id", id);
         }
-        return projectRepository.findByDeveloperId(id);
+
+        return projectRepository.findByDeveloperId(id)
+                .stream()
+                .map(this::toDTO)
+                .toList();
     }
 
     @Override
-    public Project createProject(Project project) {
-        if (project.getOwner() == null || project.getOwner().getDeveloperId() == null) {
-            throw new IllegalArgumentException("owner.developerId is required");
+    public ProjectResponseDTO createProject(CreateProjectRequestDTO dto) {
+        if (dto.getOwnerId() == null) {
+            throw new IllegalArgumentException("ownerId is required");
         }
 
-        Long ownerId = project.getOwner().getDeveloperId();
-
-        Developer owner = developerRepository.findById(ownerId)
+        Developer owner = developerRepository.findById(dto.getOwnerId())
                 .orElseThrow(() ->
-                        new ResourceNotFoundException("Developer", "id", ownerId));
+                        new ResourceNotFoundException("Developer", "id", dto.getOwnerId()));
 
+        Project project = new Project();
+        project.setProjectTitle(dto.getProjectTitle());
+        project.setDescription(dto.getDescription());
+        project.setGithubUrl(dto.getGithubUrl());
         project.setOwner(owner);
-        project.setProjectId(null);
+        project.setTechStack(resolveSkills(dto.getTechStack()));
 
-        if (project.getTechStack() != null) {
-            List<Skill> skills = resolveSkills(project.getTechStack());
-            project.getTechStack().clear();
-            project.setTechStack(skills);
-        }
-
-        return projectRepository.save(project);
+        return toDTO(projectRepository.save(project));
     }
 
     @Override
-    public Project replaceProject(Long id, Project input) {
-        Project existing = projectRepository.findById(id).orElse(null);
-        if (existing == null) return null;
-
-        existing.setProjectTitle(input.getProjectTitle());
-        existing.setDescription(input.getDescription());
-        existing.setGithubUrl(input.getGithubUrl());
-
-        if (input.getOwner() != null && input.getOwner().getDeveloperId() != null) {
-            Long ownerId = input.getOwner().getDeveloperId();
-
-            Developer owner = developerRepository.findById(ownerId)
-                    .orElseThrow(() ->
-                            new ResourceNotFoundException("Developer", "id", ownerId));
-
-            existing.setOwner(owner);
-        }
-
-        if (input.getTechStack() != null) {
-            List<Skill> skills = resolveSkills(input.getTechStack());
-            existing.getTechStack().clear();
-            existing.setTechStack(skills);
-        }
-
-        return projectRepository.save(existing);
-    }
-
-    @Override
-    public Project updateProject(Long id, Map<String, Object> values) {
+    public ProjectResponseDTO replaceProject(Long id, UpdateProjectRequestDTO dto) {
         Project project = projectRepository.findById(id).orElse(null);
-        if (project == null) return null;
 
-        if (values.containsKey("projectTitle") && values.get("projectTitle") != null) {
-            project.setProjectTitle((String) values.get("projectTitle"));
+        if (project == null) {
+            return null;
         }
 
-        if (values.containsKey("description") && values.get("description") != null) {
-            project.setDescription((String) values.get("description"));
+        if (dto.getOwnerId() == null) {
+            throw new IllegalArgumentException("ownerId is required");
         }
 
-        if (values.containsKey("githubUrl") && values.get("githubUrl") != null) {
-            project.setGithubUrl((String) values.get("githubUrl"));
+        Developer owner = developerRepository.findById(dto.getOwnerId())
+                .orElseThrow(() ->
+                        new ResourceNotFoundException("Developer", "id", dto.getOwnerId()));
+
+        project.setProjectTitle(dto.getProjectTitle());
+        project.setDescription(dto.getDescription());
+        project.setGithubUrl(dto.getGithubUrl());
+        project.setOwner(owner);
+        project.setTechStack(resolveSkills(dto.getTechStack()));
+
+        return toDTO(projectRepository.save(project));
+    }
+
+    @Override
+    public ProjectResponseDTO updateProject(Long id, PatchProjectRequestDTO dto) {
+        Project project = projectRepository.findById(id).orElse(null);
+
+        if (project == null) {
+            return null;
         }
 
-        if (values.containsKey("ownerId") && values.get("ownerId") != null) {
-            Long ownerId = ((Number) values.get("ownerId")).longValue();
+        if (dto.getProjectTitle() != null) {
+            project.setProjectTitle(dto.getProjectTitle());
+        }
 
-            Developer owner = developerRepository.findById(ownerId)
+        if (dto.getDescription() != null) {
+            project.setDescription(dto.getDescription());
+        }
+
+        if (dto.getGithubUrl() != null) {
+            project.setGithubUrl(dto.getGithubUrl());
+        }
+
+        if (dto.getOwnerId() != null) {
+            Developer owner = developerRepository.findById(dto.getOwnerId())
                     .orElseThrow(() ->
-                            new ResourceNotFoundException("Developer", "id", ownerId));
+                            new ResourceNotFoundException("Developer", "id", dto.getOwnerId()));
 
             project.setOwner(owner);
         }
 
-        if (values.get("techStack") instanceof List<?> names) {
-            List<Skill> skills = new ArrayList<>();
-
-            for (Object name : names) {
-                if (!(name instanceof String)) {
-                    throw new IllegalArgumentException(
-                            "techStack must contain skill names");
-                }
-
-                String skillName = (String) name;
-
-                Skill skill = skillRepository.findByNameIgnoreCase(skillName)
-                        .orElseThrow(() ->
-                                new ResourceNotFoundException("Skill", "name", skillName));
-
-                if (!skills.contains(skill)) {
-                    skills.add(skill);
-                }
-            }
-
-            project.getTechStack().clear();
-            project.setTechStack(skills);
+        if (dto.getTechStack() != null) {
+            project.setTechStack(resolveSkills(dto.getTechStack()));
         }
 
-        return projectRepository.save(project);
+        return toDTO(projectRepository.save(project));
     }
 
-    private List<Skill> resolveSkills(List<Skill> requestedSkills) {
-        List<Skill> result = new ArrayList<>();
+    private List<Skill> resolveSkills(List<String> names) {
+        List<Skill> skills = new ArrayList<>();
 
-        for (Skill requested : requestedSkills) {
-            if (requested.getName() == null) {
-                throw new IllegalArgumentException(
-                        "Each techStack item must contain a skill name");
-            }
+        if (names == null) {
+            return skills;
+        }
 
-            String skillName = requested.getName();
-
-            Skill skill = skillRepository.findByNameIgnoreCase(skillName)
+        for (String name : names) {
+            Skill skill = skillRepository.findByNameIgnoreCase(name)
                     .orElseThrow(() ->
-                            new ResourceNotFoundException("Skill", "name", skillName));
+                            new ResourceNotFoundException("Skill", "name", name));
 
-            if (!result.contains(skill)) {
-                result.add(skill);
+            if (!skills.contains(skill)) {
+                skills.add(skill);
             }
         }
 
-        return result;
+        return skills;
+    }
+
+    private ProjectResponseDTO toDTO(Project project) {
+        ProjectResponseDTO dto = new ProjectResponseDTO();
+
+        dto.setProjectId(project.getProjectId());
+        dto.setProjectTitle(project.getProjectTitle());
+        dto.setDescription(project.getDescription());
+        dto.setGithubUrl(project.getGithubUrl());
+        dto.setOwnerId(project.getOwner() == null
+                ? null : project.getOwner().getDeveloperId());
+        dto.setTechStack(project.getTechStack() == null
+                ? new ArrayList<>()
+                : project.getTechStack().stream()
+                    .map(Skill::getName)
+                    .toList());
+        dto.setCreatedAt(project.getCreatedAt());
+
+        return dto;
     }
 }
